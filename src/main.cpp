@@ -11,6 +11,9 @@
 #include <Adafruit_NeoPixel.h>
 #include <font.h>
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
 #include "config.h"
 
 // Max is 255, 32 is a conservative value to not overload
@@ -42,12 +45,18 @@ volatile uint16_t g_offsetRightCm = 0;
 volatile uint16_t g_leftDistCm = 0xFFFF;
 volatile uint16_t g_rightDistCm = 0xFFFF;
 volatile uint16_t g_leftDistanceMedian = 0xFFFF;
+volatile unsigned long last_millis = 0x00;
 
+#ifdef RAINBOW
+volatile bool rainbow = 1;
+#else
+volatile bool rainbow = 0;
+#endif
 
 // BLE globals
 static BLEAddress *pServerAddress = nullptr;
-static bool doConnect = false;
-static bool connected = false;
+static volatile bool doConnect = false;
+static volatile bool connected = false;
 static bool display_on = true;
 static bool scrolling = false;
 static BLEClient *pClient = nullptr;
@@ -55,6 +64,9 @@ static BLERemoteCharacteristic *pSensorDistChar = nullptr;
 static BLERemoteCharacteristic *pOffsetChar = nullptr;
 
 volatile uint8_t brightness = 64;
+
+// FreeRTOS task handle for BLE operations
+static TaskHandle_t bleTaskHandle = nullptr;
 
 // ===== Helper: parse little-endian uint16/uint32 =====
 static uint16_t readLE16(const uint8_t *p)
@@ -77,6 +89,7 @@ static inline uint16_t median3(uint16_t a, uint16_t b, uint16_t c)
 
 // ===== Notification callback for Sensor Distance =====
 // Payload: time uint32, left uint16, right uint16 (total 8 bytes)
+// vibecoded
 static void sensorDistanceNotifyCallback(
     BLERemoteCharacteristic *pBLERemoteCharacteristic,
     uint8_t *pData,
@@ -103,9 +116,11 @@ static void sensorDistanceNotifyCallback(
     last[current%3]=leftCm;
 
     g_leftDistanceMedian = median3(last[0],last[1],last[2]);
+    last_millis = millis();
 }
 
 // ===== Scan callback: find a device advertising the OBS service =====
+// vibecoded
 class OBSAdvertisedDeviceCallbacks : public BLEAdvertisedDeviceCallbacks
 {
     void onResult(BLEAdvertisedDevice advertisedDevice) override
@@ -128,6 +143,7 @@ class OBSAdvertisedDeviceCallbacks : public BLEAdvertisedDeviceCallbacks
 };
 
 // ===== Connect and set up remote characteristics, read Offset, enable notify =====
+// vibecoded
 bool connectToServer()
 {
     Serial.print("Connecting to OBS device at ");
@@ -203,7 +219,63 @@ bool connectToServer()
     return true;
 }
 
+void initReconnect() {
+    connected = false;
+    doConnect = false;
+    
+    BLEScan *pScan = BLEDevice::getScan();
+    pScan->setAdvertisedDeviceCallbacks(new OBSAdvertisedDeviceCallbacks());
+    pScan->setInterval(1349);
+    pScan->setWindow(449);
+    pScan->setActiveScan(true); // active scan to get more info
+    pScan->start(1, false);     // scan for 1 second, don't stop on own
+    last_millis = millis();
+}
+
+// ===== FreeRTOS BLE Task =====
+// Handles BLE scanning, connection, and reconnection in the background
+// vibecoded
+void bleTask(void *pvParameters) {
+    // Initialize BLE
+    BLEDevice::init("ESP32_OBS_Client");
+
+    // Start initial scan
+    BLEScan *pScan = BLEDevice::getScan();
+    pScan->setAdvertisedDeviceCallbacks(new OBSAdvertisedDeviceCallbacks());
+    pScan->setInterval(1349);
+    pScan->setWindow(449);
+    pScan->setActiveScan(true);
+    pScan->start(5, false);
+
+    Serial.println("BLE Task: Scanning for OBS device...");
+
+    while (true) {
+        // If we discovered a server and need to connect
+        if (doConnect && !connected && pServerAddress != nullptr) {
+            if (connectToServer()) {
+                Serial.println("BLE Task: Connected to OBS server.");
+                connected = true;
+            } else {
+                Serial.println("BLE Task: Connection failed; restarting scan.");
+                connected = false;
+                doConnect = false;
+                BLEDevice::getScan()->start(5, false);
+            }
+        }
+
+        // Check for connection timeout and reconnect
+        if ((millis() - last_millis) > 5000) {
+            Serial.println("BLE Task: Connection timeout, reconnecting...");
+            initReconnect();
+        }
+
+        // Yield to other tasks
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+}
+
 // ===== Arduino setup() =====
+// partly vibecoded
 void setup()
 {
     Serial.begin(115200);
@@ -226,18 +298,22 @@ void setup()
 
     Serial.println("Starting ESP32 OBS BLE client...");
 
-    // Initialize BLE and set client device name
-    BLEDevice::init("ESP32_OBS_Client");
+    // Create BLE task on core 0 (core 1 is used by Arduino loop)
+    xTaskCreatePinnedToCore(
+        bleTask,           // Task function
+        "BLE_Task",        // Task name
+        4096,              // Stack size (bytes)
+        nullptr,           // Task parameters
+        1,                 // Priority (1 = low)
+        &bleTaskHandle,    // Task handle
+        0                  // Core ID (0 = PRO core, 1 = APP core)
+    );
+    delay(2000);
 
-    // Start scanning for BLE peripherals advertising our service
-    BLEScan *pScan = BLEDevice::getScan();
-    pScan->setAdvertisedDeviceCallbacks(new OBSAdvertisedDeviceCallbacks());
-    pScan->setInterval(1349);
-    pScan->setWindow(449);
-    pScan->setActiveScan(true); // active scan to get more info
-    pScan->start(5, false);     // scan for 5 seconds, don't stop on own
-
-    Serial.println("Scanning for OBS device...");
+    if (digitalRead(4))
+    {
+        rainbow = !rainbow;
+    }
 }
 
 void setColorByDistance(uint16_t dist)
@@ -319,34 +395,18 @@ void reactToKeys(int pin15State, int pin2State, int pin4State)
 }
 
 // ===== Arduino loop() =====
+// Display and UI only - BLE handled by separate FreeRTOS task
 void loop()
 {
     int pin15State = digitalRead(15);
     int pin2State = digitalRead(2);
     int pin4State = digitalRead(4);
-    // If we have discovered the server and not yet connected, connect now
-    if (doConnect && !connected && pServerAddress != nullptr)
-    {
-        if (connectToServer())
-        {
-            Serial.println("We are now connected to the OBS server.");
-            connected = true;
-        }
-        else
-        {
-            Serial.println("Connection failed; restarting scan.");
-            connected = false;
-            doConnect = false;
-            BLEDevice::getScan()->start(5, false);
-        }
-    }
 
-    // Here you can use g_offsetLeftCm, g_offsetRightCm, g_latestDistanceCm, etc.
     // Example: print periodically
     static unsigned long lastPrint = 0;
 
     matrix->fillScreen(0);
-    matrix->setCursor(1, 0);
+    matrix->setCursor(1, 7);
     int dist = max(g_leftDistanceMedian - g_offsetLeftCm, 0);
     char display[16] = {0};
 
@@ -383,17 +443,20 @@ void loop()
                       g_offsetLeftCm, g_offsetRightCm,
                       dist, g_leftDistCm, g_rightDistCm);
     }
+
+    // Small delay to prevent watchdog issues and allow other tasks to run
+    delay(10);
 }
 
 void rainbowify(Adafruit_NeoMatrix *matrix)
 {
-#ifdef RAINBOW
-    for (uint16_t i = 0; i < 256; i++)
-    {
-        if (matrix->getPixelColor(i) > 0)
+    if (rainbow) {
+        for (uint16_t i = 0; i < 256; i++)
         {
-            matrix->setPixelColor(i, matrix->ColorHSV((uint16_t)256 * (i - (millis() / 20)), 255, brightness));
+            if (matrix->getPixelColor(i) > 0)
+            {
+                matrix->setPixelColor(i, matrix->ColorHSV((uint16_t)256 * (i - (millis() / 20)), 255, brightness));
+            }
         }
     }
-#endif
 }
