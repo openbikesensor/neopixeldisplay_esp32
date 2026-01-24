@@ -444,7 +444,7 @@ void loop()
     {
         if (!scrolling) matrix->drawBitmap(0, 0, epd_bitmap_obs, 32, 8, matrix->Color(0, 0, 255));
         
-        if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 100) % 300), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
+        if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
 
         rainbowify(matrix);
     }
