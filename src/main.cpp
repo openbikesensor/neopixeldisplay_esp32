@@ -438,7 +438,15 @@ void loop()
 
     if (connected)
     {
-        sprintf(display, "%3dcm", dist);
+        if (dist == 0)
+        {
+            sprintf(display, "xxxxx", dist);
+        }
+        else
+        {
+               sprintf(display, "%3dcm", dist);
+        }
+
     }
     else
     {
