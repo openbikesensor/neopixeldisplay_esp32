@@ -420,6 +420,42 @@ void reactToKeys(int pin15State, int pin2State, int pin4State)
     }
 }
 
+std::string UTF8toISO8859_1(const char * in)
+{
+    std::string out;
+    if (in == NULL)
+        return out;
+
+    unsigned int codepoint;
+    while (*in != 0)
+    {
+        unsigned char ch = static_cast<unsigned char>(*in);
+        if (ch <= 0x7f)
+            codepoint = ch;
+        else if (ch <= 0xbf)
+            codepoint = (codepoint << 6) | (ch & 0x3f);
+        else if (ch <= 0xdf)
+            codepoint = ch & 0x1f;
+        else if (ch <= 0xef)
+            codepoint = ch & 0x0f;
+        else
+            codepoint = ch & 0x07;
+        ++in;
+        if (((*in & 0xc0) != 0x80) && (codepoint <= 0x10ffff))
+        {
+            if (codepoint <= 255)
+            {
+                out.append(1, static_cast<char>(codepoint));
+            }
+            else
+            {
+                // do whatever you want for out-of-bounds characters
+            }
+        }
+    }
+    return out;
+}
+
 void scrolltext(const std::string &text) {
     // Calculate pixel length: 5 pixels per character is a reasonable estimate
     // for most fixed-width fonts, or use getTextBounds for accurate measurement
@@ -433,7 +469,7 @@ void scrolltext(const std::string &text) {
     uint16_t shift = (millis() / 50) % totalScroll;
 
     matrix->setCursor(mw - shift, 6);
-    matrix->print(text.c_str());
+    matrix->print(UTF8toISO8859_1(text.c_str()).c_str());
 }
 
 // ===== Arduino loop() =====
@@ -470,7 +506,7 @@ void loop()
         
         //if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
 
-        scrolltext("                  441 sind 441 zuviel!                   #StopKillingCyclists                    Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                    Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!");
+        scrolltext("              441 sind 441 zuviel!                  #StopKillingCyclists                   Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                   Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!                   Warum hört der Fahrradweg einfach hier auf?                  Auf sicheren Wegen muss niemand Angst haben.                  Parke nicht auf unseren Wegen.                 Wer radelt lebt gesünder.               Ohne das viele Blech ist die Stadt viel schöner.               Wenn du hinter einem Fahrrad fährst musst du wenigstens kein Abgas atmen.                  Wo nicht geparkt wird ist platz zum Leben.");
 
         rainbowify(matrix);
     }
