@@ -420,6 +420,22 @@ void reactToKeys(int pin15State, int pin2State, int pin4State)
     }
 }
 
+void scrolltext(const std::string &text) {
+    // Calculate pixel length: 5 pixels per character is a reasonable estimate
+    // for most fixed-width fonts, or use getTextBounds for accurate measurement
+    int16_t x1, y1;
+    uint16_t w, h;
+    matrix->getTextBounds(text.c_str(), 0, 0, &x1, &y1, &w, &h);
+    uint16_t pixellength = (w > 0) ? w : text.length() * 5;
+
+    // Calculate shift based on time for smooth scrolling
+    uint16_t totalScroll = pixellength + mw;  // scroll fully off and back on
+    uint16_t shift = (millis() / 50) % totalScroll;
+
+    matrix->setCursor(mw - shift, 6);
+    matrix->print(text.c_str());
+}
+
 // ===== Arduino loop() =====
 // Display and UI only - BLE handled by separate FreeRTOS task
 void loop()
@@ -450,9 +466,11 @@ void loop()
     }
     else
     {
-        if (!scrolling) matrix->drawBitmap(0, 0, epd_bitmap_obs, 32, 8, matrix->Color(0, 0, 255));
+        //if (!scrolling) matrix->drawBitmap(0, 0, epd_bitmap_obs, 32, 8, matrix->Color(0, 0, 255));
         
-        if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
+        //if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
+
+        scrolltext("                  441 sind 441 zuviel!                   #StopKillingCyclists                    Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                    Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!");
 
         rainbowify(matrix);
     }
