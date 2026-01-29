@@ -452,7 +452,7 @@ void loop()
     int dist = max(g_leftDistanceMedian - g_offsetLeftCm, 0);
     char display[16] = {0};
 
-    if (connected)
+    if (false)
     {
         if (dist == 0)
         {
@@ -478,7 +478,7 @@ void loop()
 
     matrix->setBrightness(brightness);
 
-    if (connected)
+    if (false)
     {
         if ((g_leftDistCm > 600))
         {
