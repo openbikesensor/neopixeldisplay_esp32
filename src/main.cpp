@@ -325,7 +325,7 @@ void setup()
     Serial.println("Starting ESP32 OBS BLE client...");
 
     // Create BLE task on core 0 (core 1 is used by Arduino loop)
-    xTaskCreatePinnedToCore(
+    /*xTaskCreatePinnedToCore(
         bleTask,           // Task function
         "BLE_Task",        // Task name
         4096,              // Stack size (bytes)
@@ -333,7 +333,7 @@ void setup()
         1,                 // Priority (1 = low)
         &bleTaskHandle,    // Task handle
         0                  // Core ID (0 = PRO core, 1 = APP core)
-    );
+    );*/
     delay(2000);
 
     if (digitalRead(4))
@@ -506,7 +506,7 @@ void loop()
         
         //if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
 
-        scrolltext("              441 sind 441 zuviel!                  #StopKillingCyclists                   Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                   Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!                   Warum hört der Fahrradweg einfach hier auf?                  Auf sicheren Wegen muss niemand Angst haben.                  Parke nicht auf unseren Wegen.                 Wer radelt lebt gesünder.               Ohne das viele Blech ist die Stadt viel schöner.               Wenn du hinter einem Fahrrad fährst, musst du wenigstens kein Abgas atmen.                  Wo nicht geparkt wird, da ist Platz zum Leben.");
+        scrolltext("1.50 Überholabstand innerorts einhalten!                 441 sind 441 zuviel!                  #StopKillingCyclists                   Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                   Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 2.00m Überholabstand Außerorts einhalten!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!                   Warum hört der Fahrradweg einfach hier auf?                  Auf sicheren Wegen muss niemand Angst haben.                  Parke nicht auf unseren Wegen.                 Wer radelt lebt gesünder.               Ohne das viele Blech ist die Stadt viel schöner.               Wenn du hinter einem Fahrrad fährst, musst du wenigstens kein Abgas atmen.                  Wo nicht geparkt wird, da ist Platz zum Leben.                ");
 
         rainbowify(matrix);
     }
