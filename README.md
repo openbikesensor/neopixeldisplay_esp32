@@ -11,6 +11,21 @@ The display case can be built entirely 3D-Printed or with a case mostly made of 
 <img src="media/cases_screensaver.jpg" style="width:100%">
 
 
+## Operation instructions
+### Power supply
+- Power the device via the non-data USB-C connector. It works with the one on the ESP but running it long-time will wreck the power converter of the ESP.
+- The power supply should be USB-C PD capable or similar with at least 2A of permissible current draw.
+- If the power converter on the ESP module is shot, it can still be used - Power needs to be supplied via the separate connector while flashing.
+
+### What do the buttons do
+- Button 1 on GPIO 4
+  - Pressed during boot/power up switches to the alternate color mode (rainbow/white) of the display.
+  - Pressed during logo display switches between scrolling banner and static logo.
+  - Pressed during distance display shows/hides the display content.
+- Button 2 on GPIO 2 increases brightness.
+- Button 3 on GPIO 15 decreases Brightness.
+
+
 ## Building and flashing the firmware
 
 Open your shell in the root of this project (folder with ``platformio.ini``).
