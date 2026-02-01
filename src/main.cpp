@@ -20,39 +20,35 @@
 // a USB power supply (500mA) for 12x12 pixels.
 // #define BRIGHTNESS 255
 
-#define NUM_MODES = 2;
-volatile uint8_t mode;
+ Mode mode = DISTANCE;
+
 
 // 'obs', 32x8px
 const unsigned char epd_bitmap_obs[] PROGMEM = {
     0x00, 0x00, 0x00, 0x00, 0x01, 0xe3, 0xc3, 0x80, 0x43, 0x32, 0x24, 0x04, 0x42, 0x12, 0x24, 0x04,
     0x7a, 0x13, 0xc3, 0x3c, 0x42, 0x12, 0x20, 0x84, 0x43, 0x32, 0x20, 0x84, 0x01, 0xe3, 0xc7, 0x00};
 
-
 // 'obs_scroller', 300x8px
-const unsigned char epd_bitmap_obs_scroller [] PROGMEM = {
-	0x1c, 0x00, 0x00, 0x3c, 0xa0, 0x03, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x01, 0x14, 0x00, 0x01, 0x00, 
-	0x10, 0x08, 0x00, 0x40, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3e, 0x02, 
-	0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x22, 0x00, 0x00, 0x22, 0x20, 0x04, 0x00, 0x00, 0x00, 0x00, 
-	0x00, 0x00, 0x04, 0x00, 0x01, 0x00, 0x10, 0x08, 0x00, 0x40, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 
-	0x00, 0x00, 0x00, 0x00, 0x20, 0x02, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x22, 0xb1, 0xcf, 0x3c, 
-	0xa4, 0xe3, 0x8e, 0x78, 0xf3, 0x96, 0x00, 0x01, 0x15, 0x8e, 0x59, 0x63, 0x91, 0xcb, 0x1e, 0xe7, 
-	0x3c, 0x69, 0xed, 0x1c, 0x79, 0xe8, 0xbc, 0x78, 0x1c, 0xd0, 0x38, 0x72, 0xcb, 0x2c, 0x71, 0xa0, 
-	0x00, 0x00, 0x22, 0xca, 0x28, 0xa2, 0xa9, 0x10, 0x51, 0x45, 0x04, 0x59, 0x07, 0xc1, 0x16, 0x51, 
-	0x65, 0x94, 0x50, 0x2c, 0xa0, 0x40, 0xa2, 0x9a, 0x0a, 0xa2, 0x82, 0x08, 0xa2, 0x88, 0x02, 0xa8, 
-	0x20, 0x0b, 0x2c, 0xb2, 0x0a, 0x60, 0x00, 0x00, 0x22, 0x8b, 0xe8, 0xa2, 0xb1, 0xf0, 0x5f, 0x44, 
-	0xe4, 0x50, 0x00, 0x01, 0x14, 0x5f, 0x41, 0x14, 0x51, 0xe8, 0x9c, 0x47, 0xa2, 0x89, 0xca, 0xbe, 
-	0x71, 0xc8, 0xa2, 0x88, 0x1e, 0xa8, 0x20, 0x7a, 0x28, 0x20, 0x7a, 0x20, 0x00, 0x00, 0x22, 0xf2, 
-	0x08, 0xa2, 0xa9, 0x04, 0x50, 0x44, 0x14, 0x50, 0x00, 0x01, 0x14, 0x50, 0x41, 0x14, 0x52, 0x28, 
-	0x82, 0x48, 0xa2, 0x88, 0x28, 0xa0, 0x08, 0x28, 0xa2, 0x78, 0x22, 0x88, 0x20, 0x8a, 0x28, 0x20, 
-	0x8a, 0x20, 0x00, 0x00, 0x1c, 0x81, 0xe8, 0xbc, 0xa4, 0xf3, 0x8f, 0x45, 0xe3, 0x90, 0x00, 0x00, 
-	0xe7, 0x8f, 0x41, 0x13, 0x89, 0xef, 0x3c, 0x27, 0xa2, 0x7b, 0xc8, 0x9e, 0xf3, 0xc7, 0xa2, 0x08, 
-	0x1e, 0x88, 0x20, 0x7a, 0x28, 0x20, 0x79, 0xe0, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 
-	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
-	0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-};
-
-
+const unsigned char epd_bitmap_obs_scroller[] PROGMEM = {
+    0x1c, 0x00, 0x00, 0x3c, 0xa0, 0x03, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x01, 0x14, 0x00, 0x01, 0x00,
+    0x10, 0x08, 0x00, 0x40, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3e, 0x02,
+    0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x22, 0x00, 0x00, 0x22, 0x20, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x04, 0x00, 0x01, 0x00, 0x10, 0x08, 0x00, 0x40, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x20, 0x02, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x22, 0xb1, 0xcf, 0x3c,
+    0xa4, 0xe3, 0x8e, 0x78, 0xf3, 0x96, 0x00, 0x01, 0x15, 0x8e, 0x59, 0x63, 0x91, 0xcb, 0x1e, 0xe7,
+    0x3c, 0x69, 0xed, 0x1c, 0x79, 0xe8, 0xbc, 0x78, 0x1c, 0xd0, 0x38, 0x72, 0xcb, 0x2c, 0x71, 0xa0,
+    0x00, 0x00, 0x22, 0xca, 0x28, 0xa2, 0xa9, 0x10, 0x51, 0x45, 0x04, 0x59, 0x07, 0xc1, 0x16, 0x51,
+    0x65, 0x94, 0x50, 0x2c, 0xa0, 0x40, 0xa2, 0x9a, 0x0a, 0xa2, 0x82, 0x08, 0xa2, 0x88, 0x02, 0xa8,
+    0x20, 0x0b, 0x2c, 0xb2, 0x0a, 0x60, 0x00, 0x00, 0x22, 0x8b, 0xe8, 0xa2, 0xb1, 0xf0, 0x5f, 0x44,
+    0xe4, 0x50, 0x00, 0x01, 0x14, 0x5f, 0x41, 0x14, 0x51, 0xe8, 0x9c, 0x47, 0xa2, 0x89, 0xca, 0xbe,
+    0x71, 0xc8, 0xa2, 0x88, 0x1e, 0xa8, 0x20, 0x7a, 0x28, 0x20, 0x7a, 0x20, 0x00, 0x00, 0x22, 0xf2,
+    0x08, 0xa2, 0xa9, 0x04, 0x50, 0x44, 0x14, 0x50, 0x00, 0x01, 0x14, 0x50, 0x41, 0x14, 0x52, 0x28,
+    0x82, 0x48, 0xa2, 0x88, 0x28, 0xa0, 0x08, 0x28, 0xa2, 0x78, 0x22, 0x88, 0x20, 0x8a, 0x28, 0x20,
+    0x8a, 0x20, 0x00, 0x00, 0x1c, 0x81, 0xe8, 0xbc, 0xa4, 0xf3, 0x8f, 0x45, 0xe3, 0x90, 0x00, 0x00,
+    0xe7, 0x8f, 0x41, 0x13, 0x89, 0xef, 0x3c, 0x27, 0xa2, 0x7b, 0xc8, 0x9e, 0xf3, 0xc7, 0xa2, 0x08,
+    0x1e, 0x88, 0x20, 0x7a, 0x28, 0x20, 0x79, 0xe0, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 // When we setup the NeoPixel library, we tell it how many pixels, and which pin to use to send signals.
 // Note that for older NeoPixel strips you might need to change the third parameter--see the strandtest
@@ -139,9 +135,9 @@ static void sensorDistanceNotifyCallback(
     g_leftDistCm = leftCm;
     g_rightDistCm = rightCm;
     current++;
-    last[current%3]=leftCm;
+    last[current % 3] = leftCm;
 
-    g_leftDistanceMedian = median3(last[0],last[1],last[2]);
+    g_leftDistanceMedian = median3(last[0], last[1], last[2]);
     last_millis = millis();
 }
 
@@ -245,10 +241,11 @@ bool connectToServer()
     return true;
 }
 
-void initReconnect() {
+void initReconnect()
+{
     connected = false;
     doConnect = false;
-    
+
     BLEScan *pScan = BLEDevice::getScan();
     pScan->setAdvertisedDeviceCallbacks(new OBSAdvertisedDeviceCallbacks());
     pScan->setInterval(1349);
@@ -261,7 +258,8 @@ void initReconnect() {
 // ===== FreeRTOS BLE Task =====
 // Handles BLE scanning, connection, and reconnection in the background
 // vibecoded
-void bleTask(void *pvParameters) {
+void bleTask(void *pvParameters)
+{
     // Initialize BLE
     BLEDevice::init("ESP32_OBS_Client");
 
@@ -275,13 +273,18 @@ void bleTask(void *pvParameters) {
 
     Serial.println("BLE Task: Scanning for OBS device...");
 
-    while (true) {
+    while (true)
+    {
         // If we discovered a server and need to connect
-        if (doConnect && !connected && pServerAddress != nullptr) {
-            if (connectToServer()) {
+        if (doConnect && !connected && pServerAddress != nullptr)
+        {
+            if (connectToServer())
+            {
                 Serial.println("BLE Task: Connected to OBS server.");
                 connected = true;
-            } else {
+            }
+            else
+            {
                 Serial.println("BLE Task: Connection failed; restarting scan.");
                 connected = false;
                 doConnect = false;
@@ -290,7 +293,8 @@ void bleTask(void *pvParameters) {
         }
 
         // Check for connection timeout and reconnect
-        if ((millis() - last_millis) > 5000) {
+        if ((millis() - last_millis) > 5000)
+        {
             Serial.println("BLE Task: Connection timeout, reconnecting...");
             initReconnect();
         }
@@ -340,6 +344,22 @@ void setup()
     {
         rainbow = !rainbow;
     }
+    if (digitalRead(2))
+    {
+        mode = TEXT;
+    }
+    
+    if (mode == DISTANCE){
+        xTaskCreatePinnedToCore(
+            bleTask,           // Task function
+            "BLE_Task",        // Task name
+            4096,              // Stack size (bytes)
+            nullptr,           // Task parameters
+            1,                 // Priority (1 = low)
+            &bleTaskHandle,    // Task handle
+            0                  // Core ID (0 = PRO core, 1 = APP core)
+        );
+    }
 }
 
 void setColorByDistance(uint16_t dist)
@@ -362,9 +382,12 @@ void setColorByDistance(uint16_t dist)
     }
 }
 
-void reactToKeys(int pin15State, int pin2State, int pin4State)
+void reactToKeys()
 {
     static bool k15press, k2press, k4press;
+    int pin15State = digitalRead(15);
+    int pin2State = digitalRead(2);
+    int pin4State = digitalRead(4);
 
     if (k15press)
     {
@@ -411,8 +434,14 @@ void reactToKeys(int pin15State, int pin2State, int pin4State)
     {
         k4press = true;
         last_keypress = millis();
-        if (connected) {display_on = !display_on;}
-        if (!connected) {scrolling = !scrolling;}
+        if (connected)
+        {
+            display_on = !display_on;
+        }
+        if (!connected)
+        {
+            scrolling = !scrolling;
+        }
     }
     else
     {
@@ -420,7 +449,7 @@ void reactToKeys(int pin15State, int pin2State, int pin4State)
     }
 }
 
-std::string UTF8toISO8859_1(const char * in)
+std::string UTF8toISO8859_1(const char *in)
 {
     std::string out;
     if (in == NULL)
@@ -456,7 +485,8 @@ std::string UTF8toISO8859_1(const char * in)
     return out;
 }
 
-void scrolltext(const std::string &text) {
+void scrolltext(const std::string &text)
+{
     // Calculate pixel length: 5 pixels per character is a reasonable estimate
     // for most fixed-width fonts, or use getTextBounds for accurate measurement
     int16_t x1, y1;
@@ -465,26 +495,22 @@ void scrolltext(const std::string &text) {
     uint16_t pixellength = (w > 0) ? w : text.length() * 5;
 
     // Calculate shift based on time for smooth scrolling
-    uint16_t totalScroll = pixellength + mw;  // scroll fully off and back on
+    uint16_t totalScroll = pixellength + mw; // scroll fully off and back on
     uint16_t shift = (millis() / 50) % totalScroll;
 
     matrix->setCursor(mw - shift, 6);
     matrix->print(UTF8toISO8859_1(text.c_str()).c_str());
 }
 
-// ===== Arduino loop() =====
-// Display and UI only - BLE handled by separate FreeRTOS task
-void loop()
+void slogan_loop()
 {
-    int pin15State = digitalRead(15);
-    int pin2State = digitalRead(2);
-    int pin4State = digitalRead(4);
+    scrolltext("1.50 Überholabstand innerorts einhalten!                 441 sind 441 zuviel!                  #StopKillingCyclists                   Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                   Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 2.00m Überholabstand Außerorts einhalten!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!                   Warum hört der Fahrradweg einfach hier auf?                  Auf sicheren Wegen muss niemand Angst haben.                  Parke nicht auf unseren Wegen.                 Wer radelt lebt gesünder.               Ohne das viele Blech ist die Stadt viel schöner.               Wenn du hinter einem Fahrrad fährst, musst du wenigstens kein Abgas atmen.                  Wo nicht geparkt wird, da ist Platz zum Leben.                ");
+    rainbowify(matrix);
+}
 
-    // Example: print periodically
+void distance_display_loop()
+{
     static unsigned long lastPrint = 0;
-
-    matrix->fillScreen(0);
-    matrix->setCursor(1, 7);
     int dist = max(g_leftDistanceMedian - g_offsetLeftCm, 0);
     char display[16] = {0};
 
@@ -496,21 +522,17 @@ void loop()
         }
         else
         {
-               sprintf(display, "%3dcm", dist);
+            sprintf(display, "%3dcm", dist);
         }
-
     }
     else
     {
-        //if (!scrolling) matrix->drawBitmap(0, 0, epd_bitmap_obs, 32, 8, matrix->Color(0, 0, 255));
-        
-        //if (scrolling) matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
+        if (!scrolling)
+            matrix->drawBitmap(0, 0, epd_bitmap_obs, 32, 8, matrix->Color(0, 0, 255));
 
-        scrolltext("1.50 Überholabstand innerorts einhalten!                 441 sind 441 zuviel!                  #StopKillingCyclists                   Mehr Sicherheit jetzt!                   Tempo 30 innerorts jetzt!                   Sichere Schulwege jetzt!                    Sicher sind Wege, auf denen auch dein Kind fahren darf!                 2.00m Überholabstand Außerorts einhalten!                 Wir wollen auch nur Pendeln!                    Wer hupt hat nicht nachgedacht!                   Warum hört der Fahrradweg einfach hier auf?                  Auf sicheren Wegen muss niemand Angst haben.                  Parke nicht auf unseren Wegen.                 Wer radelt lebt gesünder.               Ohne das viele Blech ist die Stadt viel schöner.               Wenn du hinter einem Fahrrad fährst, musst du wenigstens kein Abgas atmen.                  Wo nicht geparkt wird, da ist Platz zum Leben.                ");
-
-        rainbowify(matrix);
+        if (scrolling)
+            matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
     }
-    reactToKeys(pin15State, pin2State, pin4State);
 
     matrix->setBrightness(brightness);
 
@@ -539,9 +561,26 @@ void loop()
     delay(10);
 }
 
+// ===== Arduino loop() =====
+// Display and UI only - BLE handled by separate FreeRTOS task
+void loop()
+{
+    reactToKeys();
+    matrix->fillScreen(0);
+    matrix->setCursor(1, 7);
+    if (mode == TEXT) {
+        slogan_loop();
+    } else if (mode == DISTANCE) {
+        distance_display_loop();
+    }
+
+    matrix->show();
+}
+
 void rainbowify(Adafruit_NeoMatrix *matrix)
 {
-    if (rainbow) {
+    if (rainbow)
+    {
         for (uint16_t i = 0; i < 256; i++)
         {
             if (matrix->getPixelColor(i) > 0)

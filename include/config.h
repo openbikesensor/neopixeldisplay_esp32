@@ -31,7 +31,6 @@ static const BLEUUID OBS_OFFSET_UUID("1FE7FAF9-CE63-4236-0004-000000000004");
 static const BLEUUID OBS_TRACK_ID_UUID("1FE7FAF9-CE63-4236-0004-000000000005");
 
 // Globals that might be used across translation units
-extern volatile uint8_t mode;
 extern volatile uint16_t g_offsetLeftCm;
 extern volatile uint16_t g_offsetRightCm;
 extern volatile int g_latestDistanceCm;
@@ -43,7 +42,16 @@ extern Adafruit_NeoMatrix* matrix;
 // Forward declarations
 bool connectToServer();
 void setColorByDistance(uint16_t dist);
-void reactToKeys(int pin15State, int pin2State, int pin4State);
+
+enum Mode {
+  DISTANCE,
+  TEXT
+}; 
+std::string UTF8toISO8859_1(const char *in);
+
+void reactToKeys();
+void slogan_loop();
+
 void rainbowify(Adafruit_NeoMatrix* matrix);
 
 #endif // CONFIG_H

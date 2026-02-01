@@ -22,7 +22,9 @@ The display case can be built entirely 3D-Printed or with a case mostly made of 
   - Pressed during boot/power up switches to the alternate color mode (rainbow/white) of the display.
   - Pressed during logo display switches between scrolling banner and static logo.
   - Pressed during distance display shows/hides the display content.
-- Button 2 on GPIO 2 increases brightness.
+- Button 2 on GPIO 2
+  - Pressed during boot/power up switche to the text scroller mode, skipping bluetooth and displaying a long string of text as a scroller instead. Meant for use during CriticalMass type events.
+  - Pressed during operation increases brightness.
 - Button 3 on GPIO 15 decreases Brightness.
 
 
