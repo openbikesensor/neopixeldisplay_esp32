@@ -1,1 +1,1 @@
-#define version "v0.2"
+#define version "v0.3"
