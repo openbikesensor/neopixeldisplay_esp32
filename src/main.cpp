@@ -447,6 +447,7 @@ void reactToKeys()
     {
         k4press = false;
     }
+    matrix->setBrightness(brightness);
 }
 
 std::string UTF8toISO8859_1(const char *in)
@@ -514,7 +515,7 @@ void distance_display_loop()
     int dist = max(g_leftDistanceMedian - g_offsetLeftCm, 0);
     char display[16] = {0};
 
-    if (false)
+    if (connected)
     {
         if (dist == 0)
         {
@@ -534,9 +535,7 @@ void distance_display_loop()
             matrix->drawBitmap(scrolling * (32 - (millis() / 30) % 332), 0, epd_bitmap_obs_scroller, 300, 8, matrix->Color(0, 0, 255));
     }
 
-    matrix->setBrightness(brightness);
-
-    if (false)
+    if (connected)
     {
         if ((g_leftDistCm > 600))
         {
