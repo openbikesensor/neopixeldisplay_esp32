@@ -13,9 +13,9 @@ The display case can be built entirely 3D-Printed or with a case mostly made of 
 
 ## Operation instructions
 ### Power supply
-- Power the device via the non-data USB-C connector. It works with the one on the ESP but running it long-time will wreck the power converter of the ESP.
-- The power supply should be USB-C PD capable or similar with at least 2A of permissible current draw.
-- If the power converter on the ESP module is shot, it can still be used - Power needs to be supplied via the separate connector while flashing.
+- Power the device via the **non-data USB-C connector**. It works with the one on the ESP but **running it that way long-time on high brighness will wreck the power circuitry of the ESP**.
+- The power supply should be USB-C PD capable or similar with at least 2A of permissible current draw at 5V.
+- If the power circuitry on the ESP module is shot, it can still be used - power needs to be supplied via the separate connector while flashing.
 
 ### What do the buttons do
 - Button 1 on GPIO 4
@@ -23,7 +23,7 @@ The display case can be built entirely 3D-Printed or with a case mostly made of 
   - Pressed during logo display switches between scrolling banner and static logo.
   - Pressed during distance display shows/hides the display content.
 - Button 2 on GPIO 2
-  - Pressed during boot/power up switche to the text scroller mode, skipping bluetooth and displaying a long string of text as a scroller instead. Meant for use during CriticalMass type events.
+  - Pressed during boot/power up switches to the "text scroller" mode, skipping bluetooth and displaying a long string of text as a scroller instead. Meant for use during CriticalMass type events.
   - Pressed during operation increases brightness.
 - Button 3 on GPIO 15 decreases Brightness.
 
