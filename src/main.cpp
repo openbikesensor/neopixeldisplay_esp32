@@ -85,7 +85,7 @@ static BLEClient *pClient = nullptr;
 static BLERemoteCharacteristic *pSensorDistChar = nullptr;
 static BLERemoteCharacteristic *pOffsetChar = nullptr;
 
-volatile uint8_t brightness = 64;
+volatile uint8_t brightness = 32;
 
 // FreeRTOS task handle for BLE operations
 static TaskHandle_t bleTaskHandle = nullptr;
