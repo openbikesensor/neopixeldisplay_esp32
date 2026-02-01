@@ -14,7 +14,7 @@ The display case can be built entirely 3D-Printed or with a case mostly made of 
 ## Operation instructions
 ### Power supply
 - Power the device via the **non-data USB-C connector**. It works with the one on the ESP but **running it that way long-time on high brighness will wreck the power circuitry of the ESP**.
-- The power supply should be USB-C PD capable or similar with at least 2A of permissible current draw at 5V.
+- The power supply should be USB-C PD capable or similar with at least 2A of permissible current draw at 5V, up to 3A in white text mode.
 - If the power circuitry on the ESP module is shot, it can still be used - power needs to be supplied via the separate connector while flashing.
 
 ### What do the buttons do
