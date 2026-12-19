@@ -1,10 +1,7 @@
 // File: obs_ble_client.ino
 
 #include <Arduino.h>
-#include <BLEDevice.h>
-#include <BLEUtils.h>
-#include <BLEScan.h>
-#include <BLEClient.h>
+#include <BLE.h>
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_NeoMatrix.h>
@@ -76,14 +73,15 @@ volatile bool rainbow = 0;
 #endif
 
 // BLE globals
-static BLEAddress *pServerAddress = nullptr;
+static BTAddress serverAddress;
+static volatile bool haveServerAddress = false;
 static volatile bool doConnect = false;
 static volatile bool connected = false;
 static bool display_on = true;
 static bool scrolling = false;
-static BLEClient *pClient = nullptr;
-static BLERemoteCharacteristic *pSensorDistChar = nullptr;
-static BLERemoteCharacteristic *pOffsetChar = nullptr;
+static BLEClient client;
+static BLERemoteCharacteristic sensorDistChar;
+static BLERemoteCharacteristic offsetChar;
 
 volatile uint8_t brightness = 32;
 
@@ -113,10 +111,10 @@ static inline uint16_t median3(uint16_t a, uint16_t b, uint16_t c)
 // Payload: time uint32, left uint16, right uint16 (total 8 bytes)
 // vibecoded
 static void sensorDistanceNotifyCallback(
-    BLERemoteCharacteristic *pBLERemoteCharacteristic,
-    uint8_t *pData,
+    BLERemoteCharacteristic characteristic,
+    const uint8_t *pData,
     size_t length,
-    bool isNotify)
+    BLESubscription kind)
 {
     static uint8_t current = 0;
     static uint16_t last[3];
@@ -143,37 +141,53 @@ static void sensorDistanceNotifyCallback(
 
 // ===== Scan callback: find a device advertising the OBS service =====
 // vibecoded
-class OBSAdvertisedDeviceCallbacks : public BLEAdvertisedDeviceCallbacks
+static void onOBSDeviceFound(BLEAdvertisedDevice advertisedDevice)
 {
-    void onResult(BLEAdvertisedDevice advertisedDevice) override
+    // Check if this device advertises our OBS service UUID
+    if (advertisedDevice.haveServiceUUID() &&
+        advertisedDevice.isAdvertisingService(OBS_SERVICE_UUID))
     {
-        // Check if this device advertises our OBS service UUID
-        if (advertisedDevice.haveServiceUUID() &&
-            advertisedDevice.isAdvertisingService(OBS_SERVICE_UUID))
-        {
 
-            Serial.print("Found OBS device: ");
-            Serial.println(advertisedDevice.toString().c_str());
+        Serial.print("Found OBS device: ");
+        Serial.println(advertisedDevice.getAddress().toString().c_str());
 
-            pServerAddress = new BLEAddress(advertisedDevice.getAddress());
-            doConnect = true;
+        // Only remember the address here; connecting from inside the scan
+        // callback would block the BLE stack task.
+        serverAddress = advertisedDevice.getAddress();
+        haveServerAddress = true;
+        doConnect = true;
 
-            // Stop scanning once we found our device
-            BLEDevice::getScan()->stop();
-        }
+        // Stop scanning once we found our device
+        BLE.getScan().stop();
     }
-};
+}
+
+static void startScan(uint32_t durationMs)
+{
+    BLEScan scan = BLE.getScan();
+    scan.onResult(onOBSDeviceFound);
+    // Intervals are in ms (formerly 1349 / 449 in 0.625 ms units)
+    scan.setInterval(843);
+    scan.setWindow(281);
+    scan.setActiveScan(true); // active scan to get more info
+    scan.start(durationMs);
+}
 
 // ===== Connect and set up remote characteristics, read Offset, enable notify =====
 // vibecoded
 bool connectToServer()
 {
     Serial.print("Connecting to OBS device at ");
-    Serial.println(pServerAddress->toString().c_str());
+    Serial.println(serverAddress.toString().c_str());
 
-    pClient = BLEDevice::createClient();
+    client = BLE.createClient();
+    if (!client)
+    {
+        Serial.println("Failed to create client.");
+        return false;
+    }
 
-    if (!pClient->connect(*pServerAddress))
+    if (!client.connect(serverAddress))
     {
         Serial.println("Failed to connect.");
         return false;
@@ -181,33 +195,40 @@ bool connectToServer()
 
     Serial.println("Connected to server.");
 
+    if (!client.discoverServices())
+    {
+        Serial.println("Failed to discover services.");
+        client.disconnect();
+        return false;
+    }
+
     // Get the OBS service
-    BLERemoteService *pService = pClient->getService(OBS_SERVICE_UUID);
-    if (pService == nullptr)
+    BLERemoteService service = client.getService(OBS_SERVICE_UUID);
+    if (!service)
     {
         Serial.println("Failed to find OBS service.");
-        pClient->disconnect();
+        client.disconnect();
         return false;
     }
 
     // Get characteristics
-    pSensorDistChar = pService->getCharacteristic(OBS_SENSOR_DIST_UUID);
-    pOffsetChar = pService->getCharacteristic(OBS_OFFSET_UUID);
+    sensorDistChar = service.getCharacteristic(OBS_SENSOR_DIST_UUID);
+    offsetChar = service.getCharacteristic(OBS_OFFSET_UUID);
 
-    if (pSensorDistChar == nullptr || pOffsetChar == nullptr)
+    if (!sensorDistChar || !offsetChar)
     {
         Serial.println("Failed to find required characteristics.");
-        pClient->disconnect();
+        client.disconnect();
         return false;
     }
 
     // --- Read Offset (2 x uint16: left, right) ---
-    if (pOffsetChar->canRead())
+    if (offsetChar.canRead())
     {
-        std::string value = pOffsetChar->readValue();
-        if (value.size() >= 4)
+        String value = offsetChar.readValue();
+        if (value.length() >= 4)
         {
-            const uint8_t *data = (const uint8_t *)value.data();
+            const uint8_t *data = (const uint8_t *)value.c_str();
             uint16_t leftOffset = readLE16(data + 0);
             uint16_t rightOffset = readLE16(data + 2);
 
@@ -228,10 +249,16 @@ bool connectToServer()
     }
 
     // --- Enable notifications for Sensor Distance ---
-    if (pSensorDistChar->canNotify())
+    if (sensorDistChar.canNotify())
     {
-        pSensorDistChar->registerForNotify(sensorDistanceNotifyCallback);
-        Serial.println("Registered for Sensor Distance notifications.");
+        if (sensorDistChar.subscribe(BLESubscription::Notify, sensorDistanceNotifyCallback))
+        {
+            Serial.println("Registered for Sensor Distance notifications.");
+        }
+        else
+        {
+            Serial.println("Failed to subscribe to Sensor Distance notifications.");
+        }
     }
     else
     {
@@ -246,12 +273,7 @@ void initReconnect()
     connected = false;
     doConnect = false;
 
-    BLEScan *pScan = BLEDevice::getScan();
-    pScan->setAdvertisedDeviceCallbacks(new OBSAdvertisedDeviceCallbacks());
-    pScan->setInterval(1349);
-    pScan->setWindow(449);
-    pScan->setActiveScan(true); // active scan to get more info
-    pScan->start(1, false);     // scan for 1 second, don't stop on own
+    startScan(1000); // scan for 1 second
     last_millis = millis();
 }
 
@@ -261,22 +283,23 @@ void initReconnect()
 void bleTask(void *pvParameters)
 {
     // Initialize BLE
-    BLEDevice::init("ESP32_OBS_Client");
+    BTStatus initStatus = BLE.begin("ESP32_OBS_Client");
+    if (!initStatus)
+    {
+        Serial.printf("BLE init failed (%s)\n", initStatus.toString());
+        vTaskDelete(nullptr);
+        return;
+    }
 
     // Start initial scan
-    BLEScan *pScan = BLEDevice::getScan();
-    pScan->setAdvertisedDeviceCallbacks(new OBSAdvertisedDeviceCallbacks());
-    pScan->setInterval(1349);
-    pScan->setWindow(449);
-    pScan->setActiveScan(true);
-    pScan->start(5, false);
+    startScan(5000);
 
     Serial.println("BLE Task: Scanning for OBS device...");
 
     while (true)
     {
         // If we discovered a server and need to connect
-        if (doConnect && !connected && pServerAddress != nullptr)
+        if (doConnect && !connected && haveServerAddress)
         {
             if (connectToServer())
             {
@@ -288,7 +311,7 @@ void bleTask(void *pvParameters)
                 Serial.println("BLE Task: Connection failed; restarting scan.");
                 connected = false;
                 doConnect = false;
-                BLEDevice::getScan()->start(5, false);
+                startScan(5000);
             }
         }
 
